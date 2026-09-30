@@ -3,6 +3,63 @@
 (function () {
   'use strict';
 
+  /* ---- 0. Public-site analytics (never runs in the client portal) ---- */
+  var measurementId = 'G-7ZQVR7C2HD';
+  var host = window.location.hostname;
+  var path = window.location.pathname;
+  var isProductionHost = /(^|\.)nerdonretainer\.com$/i.test(host);
+  var isPortalPath = path.indexOf('/portal') === 0;
+  var analyticsEnabled = isProductionHost && !isPortalPath;
+
+  var trackEvent = function (name, parameters) {
+    if (!analyticsEnabled || typeof window.gtag !== 'function') return;
+    window.gtag('event', name, parameters || {});
+  };
+
+  if (analyticsEnabled) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', measurementId);
+
+    var googleTag = document.createElement('script');
+    googleTag.async = true;
+    googleTag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+    document.head.appendChild(googleTag);
+
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest && event.target.closest('a[href]');
+      if (!link) return;
+
+      var href = link.getAttribute('href') || '';
+      if (href.indexOf('tel:') === 0) {
+        trackEvent('click_to_call', { link_location: path });
+      } else if (href.indexOf('mailto:') === 0) {
+        trackEvent('email_click', { link_location: path });
+      } else if (href.indexOf('consultation.html') !== -1) {
+        trackEvent('consultation_cta_click', { link_location: path });
+      } else if (href.indexOf('#pricing') !== -1) {
+        trackEvent('pricing_click', { link_location: path });
+      }
+    });
+
+    var pricing = document.getElementById('pricing');
+    if (pricing && 'IntersectionObserver' in window) {
+      var pricingObserver = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) {
+          trackEvent('pricing_view');
+          pricingObserver.disconnect();
+        }
+      }, { threshold: 0.35 });
+      pricingObserver.observe(pricing);
+    }
+
+    var serviceMatch = path.match(/\/services\/([^/]+)\.html$/);
+    if (serviceMatch) {
+      trackEvent('service_page_view', { service: serviceMatch[1] });
+    }
+  }
+
   /* ---- 1. Reveal on scroll ---- */
   var reveals = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,6 +134,10 @@
     consultationForm.addEventListener('submit', function (event) {
       event.preventDefault();
       var data = new FormData(consultationForm);
+      trackEvent('generate_lead', {
+        method: 'email_consultation',
+        service_interest: data.get('need') || 'not_selected'
+      });
       var subject = 'Consultation request - Nerd On Retainer';
       var body = [
         'Name: ' + (data.get('name') || ''),
