@@ -524,14 +524,21 @@ def build_consultation():
 
     cal_panel = ""
     if CAL_LINK:
-        cal_panel = '''
-        <section class="panel cal-panel">
-          <div class="cal-head">
-            <h2>Pick a time</h2>
-            <p>Free, about 30 minutes, on video. No card, no commitment.</p>
-          </div>
-          <div id="nor-cal"></div>
-        </section>'''
+        # data-cal-link opens Cal's own modal, so the calendar costs the page
+        # no height at all until someone actually wants to see it.
+        cal_panel = f'''
+        <div class="panel">
+          <h2>Pick a time</h2>
+          <p>Free, about 30 minutes, on video. No card, no commitment.</p>
+          <p style="margin-top:16px">
+            <button class="btn btn-fill btn-sm" type="button"
+                    data-cal-link="{CAL_LINK}"
+                    data-cal-config='{{"theme":"dark"}}'>
+              <svg viewBox="0 0 24 24" stroke="#06222B" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 11h18"/></svg>
+              See available times
+            </button>
+          </p>
+        </div>'''
     else:
         print("  note: CAL_LINK unset - consultation.html ships the email form only")
 
@@ -548,11 +555,6 @@ def build_consultation():
             'p(cal, ["initNamespace", namespace]); } else p(cal, ar); return; } p(cal, ar); }; })'
             '(window, "https://app.cal.com/embed/embed.js", "init");\n'
             'Cal("init", { origin: "https://cal.com" });\n'
-            'Cal("inline", {\n'
-            '  elementOrSelector: "#nor-cal",\n'
-            f'  calLink: "{CAL_LINK}",\n'
-            '  config: { layout: "month_view", theme: "dark" }\n'
-            '});\n'
             'Cal("ui", {\n'
             '  theme: "dark",\n'
             '  hideEventTypeDetails: false,\n'
@@ -561,25 +563,23 @@ def build_consultation():
             '});\n'
             '</script>'
         )
-    body = f'''    <div class="cols">
+    body = f'''    <section class="hero solo">
+      <div class="hero-copy">
+        <span class="kick"><i></i> Free fit check</span>
+        <h1>Book a<br>consultation.</h1>
+        <p class="hero-sub">Tell us what you need built, fixed, automated or connected. We&rsquo;ll talk through scope, priority and timeline &mdash; and whether Nerd On Retainer is the right fit &mdash; before you pay for anything.</p>
+      </div>
+    </section>
+
+    <div class="cols">
       <div class="stack">
-        <section class="hero solo">
-          <div class="hero-copy">
-            <span class="kick"><i></i> Free fit check</span>
-            <h1>Book a<br>consultation.</h1>
-            <p class="hero-sub">Tell us what you need built, fixed, automated or connected. We&rsquo;ll talk through scope, priority and timeline &mdash; and whether Nerd On Retainer is the right fit &mdash; before you pay for anything.</p>
-          </div>
-        </section>
-
-{cal_panel}
-
         <article class="panel">
           <h2>How the call goes</h2>
           <ol class="steps">{"".join(steps)}</ol>
         </article>
       </div>
 
-      <aside class="side">
+      <aside class="side">{cal_panel}
         <div class="panel">
           <h2>{"Rather just email?" if CAL_LINK else "Tell us the job"}</h2>
           <form class="lead-form" data-consultation-form style="margin-top:16px">
