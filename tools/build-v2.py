@@ -195,7 +195,26 @@ V1_REF = os.environ.get("V1_REF", "fd5f0c1")  # last commit holding the v1 pages
 # and the calendar appears on consultation.html with the email form demoted to a
 # fallback. Left empty, the page keeps the email-only form it has always had, so
 # an unconfigured build never ships a broken or empty calendar.
-CAL_LINK = os.environ.get("CAL_LINK", "").strip()
+CAL_LINK = os.environ.get("CAL_LINK", "").strip().strip("/")
+
+# Guard against pasting the example straight through. A placeholder that builds
+# cleanly is worse than one that fails: it ships a booking button that 404s.
+_PLACEHOLDERS = {
+    "your/slug", "yourname/consult", "username/event-slug", "username/event",
+    "your-name/your-event", "user/event",
+}
+if CAL_LINK:
+    if CAL_LINK.lower() in _PLACEHOLDERS:
+        raise SystemExit(
+            f'CAL_LINK is still the placeholder "{CAL_LINK}".\n'
+            "Use your real Cal.com link - the two parts after cal.com/ on your\n"
+            "booking page, e.g. CAL_LINK=\"leebird/consult\"."
+        )
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", CAL_LINK):
+        raise SystemExit(
+            f'CAL_LINK "{CAL_LINK}" does not look like a Cal.com link.\n'
+            "Expected <username>/<event-slug>, e.g. leebird/consult."
+        )
 
 
 def read(rel):
