@@ -428,6 +428,28 @@ def build_services_hub():
 # --------------------------------------------------------------------------
 # legal pages (privacy, terms, delete-account)
 # --------------------------------------------------------------------------
+# Clauses added after the v1 snapshot. They live here rather than in
+# tools/v1-source/ because that folder is gitignored, so an edit there would
+# vanish for anyone rebuilding from a fresh clone.
+EXTRA_LEGAL = {
+    # (after_heading, html) - placed directly below that clause
+    "terms.html": [("Payments and cancellation", """<h2>What the plan does not include</h2>
+<p>Your plan covers the work &mdash; the building, fixing, improving and maintaining. It does not cover what your project runs on.</p>
+<p>Those costs stay in your name and are billed to you directly by whoever provides them, not marked up through us:</p>
+<ul>
+<li>Your domain name and its yearly renewal.</li>
+<li>Hosting, databases and file storage.</li>
+<li>Card processing fees on money you take.</li>
+<li>Paid services your project connects to, including AI usage.</li>
+<li>App store developer accounts, where you need an app published.</li>
+<li>Paid fonts, images, plugins or licences you ask for.</li>
+<li>Advertising spend.</li>
+</ul>
+<p>For most small projects this lands somewhere between a few dollars and a few tens of dollars a month, and we will walk through the specific list for your build on your consultation call before anything is set up. We will also tell you when a free tier covers you, because it often does.</p>
+<div class="note">Setting these up in your own name is deliberate. If you ever leave, the domain, the accounts and the data are already yours &mdash; there is nothing to transfer and nobody to ask.</div>""")],
+}
+
+
 def build_legal(rel, rail_title, active=None):
     src = read(rel)
     title, desc, extra = head_meta(src, "")
@@ -445,6 +467,13 @@ def build_legal(rel, rail_title, active=None):
         blk = blk.replace('class="btn btn-primary"', 'class="btn btn-fill btn-sm"')
         blk = blk.replace('class="btn btn-secondary"', 'class="btn btn-ghost btn-sm"')
         panels.append(f'      <article class="panel">{blk.strip()}</article>')
+
+    for after, extra in EXTRA_LEGAL.get(rel, []):
+        panel = f'      <article class="panel">{extra}</article>'
+        at = next((i + 1 for i, p_ in enumerate(panels) if f"<h2>{after}</h2>" in p_), None)
+        if at is None:
+            raise SystemExit(f'{rel}: no clause titled "{after}" to place the new one after')
+        panels.insert(at, panel)
 
     body = f'''    <section class="hero solo">
       <div class="hero-copy">
@@ -684,6 +713,8 @@ def build_home():
           <button class="chip on" role="tab" aria-selected="true" data-plan data-amt="$4,499" data-per="/month &middot; cancel anytime" data-blurb="Apps, portals, dashboards and payments &mdash; your whole software department, without hiring one.">Retainer</button>
           <button class="chip" role="tab" data-plan data-amt="One-time" data-per="quoted on your call" data-blurb="Just need a website? A one-time build, with an optional $149/mo care plan.">Website</button>
         </div>
+
+        <p class="fineprint"><b>Running costs aren&rsquo;t included.</b> Your plan covers the work. The things your project runs on &mdash; domain, hosting, and any paid services it connects to &mdash; stay in your name and are billed to you directly. <a href="terms.html" style="color:var(--mute)">What that means</a></p>
       </div>
 
       <div class="hero-art">
