@@ -1,3 +1,6 @@
 .DS_Store
 *.log
 node_modules/
+
+.claude/
+tools/v1-source/
