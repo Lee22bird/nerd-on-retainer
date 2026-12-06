@@ -191,6 +191,12 @@ def document(p, head_extra, title, desc, active, rail_title, body, cls=""):
 SRC = os.path.join(ROOT, "tools", "v1-source")
 V1_REF = os.environ.get("V1_REF", "fd5f0c1")  # last commit holding the v1 pages
 
+# Cal.com booking. Set this to "<username>/<event-slug>" (e.g. "leebird/consult")
+# and the calendar appears on consultation.html with the email form demoted to a
+# fallback. Left empty, the page keeps the email-only form it has always had, so
+# an unconfigured build never ships a broken or empty calendar.
+CAL_LINK = os.environ.get("CAL_LINK", "").strip()
+
 
 def read(rel):
     """Always read the pre-v2 snapshot, so the generator can be re-run safely.
@@ -515,6 +521,46 @@ def build_consultation():
     steps = []
     for m in re.finditer(r'<div class="step-num">(\d+)</div><h3>(.*?)</h3><p>(.*?)</p>', src, re.S):
         steps.append(f'<li><b style="color:var(--ink)">{m.group(2).strip()}</b><br>{m.group(3).strip()}</li>')
+
+    cal_panel = ""
+    if CAL_LINK:
+        cal_panel = '''
+        <section class="panel cal-panel">
+          <div class="cal-head">
+            <h2>Pick a time</h2>
+            <p>Free, about 30 minutes, on video. No card, no commitment.</p>
+          </div>
+          <div id="nor-cal"></div>
+        </section>'''
+    else:
+        print("  note: CAL_LINK unset - consultation.html ships the email form only")
+
+    cal_script = ""
+    if CAL_LINK:
+        cal_script = (
+            '<script>\n'
+            '(function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; '
+            'C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { '
+            'cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement("script")).src = A; '
+            'cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; '
+            'const namespace = ar[1]; api.q = api.q || []; if (typeof namespace === "string") { '
+            'cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); '
+            'p(cal, ["initNamespace", namespace]); } else p(cal, ar); return; } p(cal, ar); }; })'
+            '(window, "https://app.cal.com/embed/embed.js", "init");\n'
+            'Cal("init", { origin: "https://cal.com" });\n'
+            'Cal("inline", {\n'
+            '  elementOrSelector: "#nor-cal",\n'
+            f'  calLink: "{CAL_LINK}",\n'
+            '  config: { layout: "month_view", theme: "dark" }\n'
+            '});\n'
+            'Cal("ui", {\n'
+            '  theme: "dark",\n'
+            '  hideEventTypeDetails: false,\n'
+            '  layout: "month_view",\n'
+            '  cssVarsPerTheme: { dark: { "cal-brand": "#22D3EE" } }\n'
+            '});\n'
+            '</script>'
+        )
     body = f'''    <div class="cols">
       <div class="stack">
         <section class="hero solo">
@@ -525,6 +571,8 @@ def build_consultation():
           </div>
         </section>
 
+{cal_panel}
+
         <article class="panel">
           <h2>How the call goes</h2>
           <ol class="steps">{"".join(steps)}</ol>
@@ -533,7 +581,7 @@ def build_consultation():
 
       <aside class="side">
         <div class="panel">
-          <h2>Tell us the job</h2>
+          <h2>{"Rather just email?" if CAL_LINK else "Tell us the job"}</h2>
           <form class="lead-form" data-consultation-form style="margin-top:16px">
             <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" required></div>
             <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
@@ -548,7 +596,9 @@ def build_consultation():
     </div>
 
 {TRUST}'''
-    write("consultation.html", document("", extra, title, desc, None, "Talk", body))
+    write("consultation.html",
+          document("", extra, title, desc, None, "Talk", body).replace(
+              "</body>", f"{cal_script}\n</body>" if cal_script else "</body>"))
 
 
 def build_portal_login():

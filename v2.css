@@ -325,3 +325,11 @@ body.open .scrim{opacity:1;pointer-events:auto}
 .back:hover{color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .row .btn{width:auto;padding:0 22px}
+
+/* Cal.com inline booking embed */
+.cal-panel{padding:0;overflow:hidden}
+.cal-head{padding:22px 26px 0}
+.cal-head h2{font-size:17px;font-weight:600;letter-spacing:-.025em;margin-bottom:6px}
+.cal-head p{font-size:13.5px;color:var(--mute2);line-height:1.55}
+#nor-cal{width:100%;min-height:620px;overflow:auto;padding:10px 12px 12px}
+@media (max-width:860px){#nor-cal{min-height:560px;padding:6px}.cal-head{padding:18px 20px 0}}
