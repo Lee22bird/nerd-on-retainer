@@ -274,6 +274,13 @@ h1,.h1{font-size:clamp(32px,4.1vw,54px);font-weight:600;letter-spacing:-.04em;li
 .btn-fill:hover{background:#67e3f6;transform:translateY(-2px)}
 .btn-ghost{background:var(--card);border:1px solid var(--line2);color:var(--ink)}
 .btn-ghost:hover{background:var(--card2);transform:translateY(-2px)}
+/* `.panel a{color:var(--teal)}` is (0,1,1) and beat `.btn-fill` at (0,1,0), so
+   every filled button sitting inside a panel came out teal on teal - including
+   "Open client portal", the main CTA on portal-login. Restate the button
+   colours at matching weight; the link colour still applies to real links. */
+.panel a.btn-fill{color:var(--tealink)}
+.panel a.btn-ghost{color:var(--ink)}
+.panel a.btn:hover{text-decoration:none}
 
 /* ============ FOOT ============ */
 .foot{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;font-size:12px;color:var(--mute2);padding-top:4px}
@@ -326,14 +333,6 @@ body.open .scrim{opacity:1;pointer-events:auto}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .row .btn{width:auto;padding:0 22px}
 
-/* Cal.com inline booking embed */
-.cal-panel{padding:0;overflow:hidden}
-.cal-head{padding:22px 26px 0}
-.cal-head h2{font-size:17px;font-weight:600;letter-spacing:-.025em;margin-bottom:6px}
-.cal-head p{font-size:13.5px;color:var(--mute2);line-height:1.55}
-#nor-cal{width:100%;min-height:620px;overflow:auto;padding:10px 12px 12px}
-@media (max-width:860px){#nor-cal{min-height:560px;padding:6px}.cal-head{padding:18px 20px 0}}
-
 /* When the two columns collapse, the booking CTA must not end up under the
    explainer — the primary action goes first on a phone. */
 @media (max-width:1100px){.cols>.side{order:-1}}
@@ -341,3 +340,97 @@ body.open .scrim{opacity:1;pointer-events:auto}
 /* plain-language cost disclosure, shown next to the price */
 .fineprint{margin-top:18px;font-size:12px;line-height:1.55;color:var(--mute2);max-width:46ch}
 .fineprint b{color:var(--mute);font-weight:600}
+
+/* The explainer film. preload="none" means the 12 MB only moves if someone
+   presses play; the poster is the approved beat-1 key frame at 50 KB. */
+.film-panel{padding:0;overflow:hidden;background:var(--card)}
+.film{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0B0A09;border-radius:inherit}
+.film::cue{background:rgba(11,10,9,.78);color:#F6F4F1;font-size:.85em}
+.film-fallback{padding:24px;color:var(--mute2);font-size:14px}
+.film-fallback a{color:var(--teal)}
+@media (max-width:640px){.film{border-radius:0}}
+
+/* ---------- Booking: our own calendar, no third-party embed ---------- */
+.bk-panel{padding:0;overflow:hidden}
+.bk-head{padding:22px 26px 0}
+.bk-head h2{font-size:17px;font-weight:600;letter-spacing:-.025em;margin-bottom:6px}
+.bk-head p{font-size:13.5px;color:var(--mute2);line-height:1.55}
+.bk-body{padding:18px 22px 22px}
+.bk-loading,.bk-empty{font-size:13.5px;color:var(--mute);line-height:1.6;padding:6px 4px}
+.bk-zone{font-size:11.5px;color:var(--mute2);margin-top:12px;letter-spacing:-.005em}
+
+/* Day strip. Scrolls sideways rather than wrapping, so the shape of the
+   next fortnight stays readable on a phone. */
+/* Grid and flex items default to min-width:auto, which is min-content - so
+   the 15-chip day strip pushed the whole two-column grid out to 1044px on a
+   375px phone instead of scrolling inside its panel. These let it shrink. */
+.cols>.stack,.cols>.side{min-width:0}
+.bk-panel,.bk-body,.bk-picker{min-width:0}
+.bk-days{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;
+  padding-bottom:4px;scrollbar-width:none;min-width:0;max-width:100%}
+.bk-days::-webkit-scrollbar{display:none}
+.bk-day{
+  flex:0 0 auto;width:58px;padding:9px 0;border-radius:14px;
+  background:var(--raise);border:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  transition:border-color .18s,background .18s,color .18s;cursor:pointer;
+}
+.bk-day:hover{border-color:var(--line2)}
+.bk-day-dow{font-size:10.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--mute2)}
+.bk-day-num{font-size:19px;font-weight:600;letter-spacing:-.03em;color:var(--ink);line-height:1.15}
+.bk-day-mon{font-size:10.5px;color:var(--mute2)}
+.bk-day.on{background:var(--teal);border-color:var(--teal)}
+.bk-day.on .bk-day-dow,.bk-day.on .bk-day-num,.bk-day.on .bk-day-mon{color:var(--tealink)}
+
+/* Times. Auto-fill keeps three across on a phone and five on a desktop
+   without a media query per breakpoint. */
+.bk-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:14px}
+.bk-time{
+  height:42px;border-radius:12px;background:var(--black);border:1px solid var(--line);
+  font-size:13.5px;font-weight:550;letter-spacing:-.01em;color:var(--ink);
+  transition:border-color .18s,background .18s,color .18s;cursor:pointer;
+}
+.bk-time:hover{border-color:var(--teal)}
+.bk-time.on{background:var(--teal);border-color:var(--teal);color:var(--tealink)}
+
+.bk-form{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.bk-chosen{
+  background:var(--raise);border-radius:12px;padding:12px 14px;margin-bottom:16px;
+  display:flex;flex-direction:column;gap:3px;
+}
+.bk-chosen strong{font-size:14px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.bk-alt{font-size:12px;color:var(--mute2)}
+
+/* Honeypot: off-screen rather than display:none, which some bots skip. */
+.bk-pot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+.bk-note{margin-top:12px;font-size:13px;line-height:1.55;border-radius:11px;padding:11px 13px}
+.bk-note-err{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.28);color:#FCA5A5}
+
+.bk-done{padding:12px 4px 4px;text-align:center}
+.bk-tick{
+  width:46px;height:46px;margin:0 auto 14px;border-radius:50%;
+  background:var(--teal);color:var(--tealink);
+  display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:700;
+}
+.bk-done h3{font-size:19px;font-weight:600;letter-spacing:-.03em;margin-bottom:6px}
+.bk-done p{font-size:14px;color:var(--ink);line-height:1.6}
+.bk-sub{font-size:13px!important;color:var(--mute2)!important;margin-top:6px}
+.bk-manage{display:inline-block;margin-top:16px;font-size:13px;color:var(--teal)}
+.bk-manage:hover{text-decoration:underline}
+
+/* The manage page */
+.bk-panel.bk-manage-panel .bk-when{
+  font-size:20px;font-weight:600;letter-spacing:-.03em;color:var(--ink);margin-top:4px
+}
+.bk-panel.bk-manage-panel{padding:24px 26px}
+.bk-panel.bk-manage-panel h2{color:var(--ink)}
+
+/* The sidebar-first flip exists so the booking CTA leads on a phone. On the
+   manage page the main panel IS the action, so opt that one page out. */
+@media (max-width:1100px){.cols.cols-main-first>.side{order:0}}
+.bk-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.bk-actions .btn{width:auto;padding:0 22px;height:46px;font-size:13.5px}
+.bk-move{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.bk-move h3{font-size:14px;font-weight:600;margin-bottom:12px}
+.bk-move .btn{width:auto;padding:0 22px;height:46px;font-size:13.5px;margin-top:16px}

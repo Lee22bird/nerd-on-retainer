@@ -191,29 +191,28 @@ def document(p, head_extra, title, desc, active, rail_title, body, cls=""):
 SRC = os.path.join(ROOT, "tools", "v1-source")
 V1_REF = os.environ.get("V1_REF", "fd5f0c1")  # last commit holding the v1 pages
 
-# Cal.com booking. Set this to "<username>/<event-slug>" (e.g. "leebird/consult")
-# and the calendar appears on consultation.html with the email form demoted to a
-# fallback. Left empty, the page keeps the email-only form it has always had, so
-# an unconfigured build never ships a broken or empty calendar.
-CAL_LINK = os.environ.get("CAL_LINK", "").strip().strip("/")
+# Our own booking. BOOKING_API is the full URL of the `booking` Edge Function,
+# e.g. "https://abcdefgh.supabase.co/functions/v1/booking". Set it and
+# consultation.html grows a real calendar and booking.html starts working.
+# Left empty, the page keeps the email-only form it has always had, so an
+# unconfigured build never ships a calendar that cannot book anything.
+BOOKING_API = os.environ.get("BOOKING_API", "").strip().rstrip("/")
 
 # Guard against pasting the example straight through. A placeholder that builds
-# cleanly is worse than one that fails: it ships a booking button that 404s.
-_PLACEHOLDERS = {
-    "your/slug", "yourname/consult", "username/event-slug", "username/event",
-    "your-name/your-event", "user/event",
-}
-if CAL_LINK:
-    if CAL_LINK.lower() in _PLACEHOLDERS:
+# cleanly is worse than one that fails: it ships a calendar that 404s.
+if BOOKING_API:
+    if "YOUR-PROJECT" in BOOKING_API or "abcdefgh" in BOOKING_API:
         raise SystemExit(
-            f'CAL_LINK is still the placeholder "{CAL_LINK}".\n'
-            "Use your real Cal.com link - the two parts after cal.com/ on your\n"
-            "booking page, e.g. CAL_LINK=\"leebird/consult\"."
+            f'BOOKING_API is still the example "{BOOKING_API}".\n'
+            "Use your project's real Edge Function URL - Supabase Dashboard ->\n"
+            "Edge Functions -> booking, e.g.\n"
+            "  BOOKING_API=\"https://xxxx.supabase.co/functions/v1/booking\""
         )
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", CAL_LINK):
+    if not re.match(r"^https://[^\s/]+/.+", BOOKING_API) and \
+       not BOOKING_API.startswith("http://localhost"):
         raise SystemExit(
-            f'CAL_LINK "{CAL_LINK}" does not look like a Cal.com link.\n'
-            "Expected <username>/<event-slug>, e.g. leebird/consult."
+            f'BOOKING_API "{BOOKING_API}" does not look like a function URL.\n'
+            "Expected https://<project>.supabase.co/functions/v1/booking"
         )
 
 
@@ -570,47 +569,25 @@ def build_consultation():
     for m in re.finditer(r'<div class="step-num">(\d+)</div><h3>(.*?)</h3><p>(.*?)</p>', src, re.S):
         steps.append(f'<li><b style="color:var(--ink)">{m.group(2).strip()}</b><br>{m.group(3).strip()}</li>')
 
-    cal_panel = ""
-    if CAL_LINK:
-        # data-cal-link opens Cal's own modal, so the calendar costs the page
-        # no height at all until someone actually wants to see it.
-        cal_panel = f'''
-        <div class="panel">
-          <h2>Pick a time</h2>
-          <p>Free, about 30 minutes, on video. No card, no commitment.</p>
-          <p style="margin-top:16px">
-            <button class="btn btn-fill btn-sm" type="button"
-                    data-cal-link="{CAL_LINK}"
-                    data-cal-config='{{"theme":"dark"}}'>
-              <svg viewBox="0 0 24 24" stroke="#06222B" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 11h18"/></svg>
-              See available times
-            </button>
-          </p>
+    if BOOKING_API:
+        # The picker is server-fed and renders in the visitor's own timezone.
+        # No third-party script, no iframe, no cookie - the page stays ours.
+        book_panel = f'''
+        <div class="panel bk-panel" data-booking data-api="{BOOKING_API}">
+          <div class="bk-head">
+            <h2>Pick a time</h2>
+            <p>Free, about 20 minutes, on video. No card, no commitment.</p>
+          </div>
+          <div class="bk-body" data-bk-body>
+            <noscript><p class="bk-empty">Turn on JavaScript to see times, or use the form below.</p></noscript>
+          </div>
         </div>'''
+        book_script = '<script src="booking.js"></script>'
     else:
-        print("  note: CAL_LINK unset - consultation.html ships the email form only")
+        book_panel = ""
+        book_script = ""
+        print("  note: BOOKING_API unset - consultation.html ships the email form only")
 
-    cal_script = ""
-    if CAL_LINK:
-        cal_script = (
-            '<script>\n'
-            '(function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; '
-            'C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { '
-            'cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement("script")).src = A; '
-            'cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; '
-            'const namespace = ar[1]; api.q = api.q || []; if (typeof namespace === "string") { '
-            'cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); '
-            'p(cal, ["initNamespace", namespace]); } else p(cal, ar); return; } p(cal, ar); }; })'
-            '(window, "https://app.cal.com/embed/embed.js", "init");\n'
-            'Cal("init", { origin: "https://cal.com" });\n'
-            'Cal("ui", {\n'
-            '  theme: "dark",\n'
-            '  hideEventTypeDetails: false,\n'
-            '  layout: "month_view",\n'
-            '  cssVarsPerTheme: { dark: { "cal-brand": "#22D3EE" } }\n'
-            '});\n'
-            '</script>'
-        )
     body = f'''    <section class="hero solo">
       <div class="hero-copy">
         <span class="kick"><i></i> Free fit check</span>
@@ -627,9 +604,9 @@ def build_consultation():
         </article>
       </div>
 
-      <aside class="side">{cal_panel}
+      <aside class="side">{book_panel}
         <div class="panel">
-          <h2>{"Rather just email?" if CAL_LINK else "Tell us the job"}</h2>
+          <h2>{"Rather just email?" if BOOKING_API else "Tell us the job"}</h2>
           <form class="lead-form" data-consultation-form style="margin-top:16px">
             <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" required></div>
             <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
@@ -646,7 +623,7 @@ def build_consultation():
 {TRUST}'''
     write("consultation.html",
           document("", extra, title, desc, None, "Talk", body).replace(
-              "</body>", f"{cal_script}\n</body>" if cal_script else "</body>"))
+              "</body>", f"{book_script}\n</body>" if book_script else "</body>"))
 
 
 def build_portal_login():
@@ -723,6 +700,19 @@ def build_home():
       </div>
     </section>
 
+    <section id="film">
+      <div class="sec-head"><h2>Under a minute on how this works</h2></div>
+      <article class="panel film-panel">
+        <video class="film" controls preload="none" playsinline
+               poster="assets/nor-poster.jpg" width="1920" height="1080">
+          <source src="assets/nor-explainer-720.mp4" type="video/mp4" media="(max-width:768px)">
+          <source src="assets/nor-explainer.mp4" type="video/mp4">
+          <track kind="captions" src="assets/nor-explainer.vtt" srclang="en" label="English" default>
+          <p class="film-fallback">Your browser can&rsquo;t play this one. <a href="assets/nor-explainer.mp4">Download the film</a> instead.</p>
+        </video>
+      </article>
+    </section>
+
     <section id="builds">
       <div class="sec-head">
         <h2>What your nerd builds</h2>
@@ -755,11 +745,50 @@ def build_home():
     write("index.html", document("", extra, title, desc, None, "Build", body))
 
 
+# --------------------------------------------------------------------------
+# booking.html - where the link in the confirmation email lands
+# --------------------------------------------------------------------------
+def build_booking_manage():
+    """Move or cancel a call. Nothing here is guessable: the page is useless
+    without the 64-hex token from the email, and the token is the only
+    credential, so there is no account to make and no password to forget."""
+    if not BOOKING_API:
+        return
+    title = "Your call &mdash; Nerd On Retainer"
+    desc = ("Move or cancel your free Nerd On Retainer consultation. "
+            "No account needed.")
+    extra = '<meta name="robots" content="noindex,nofollow">\n'
+    body = f'''    <section class="hero solo">
+      <div class="hero-copy">
+        <span class="kick"><i></i> Your booking</span>
+        <h1>Your call.</h1>
+        <p class="hero-sub">Move it or cancel it. Takes one click, costs nothing, and beats a no-show every time.</p>
+      </div>
+    </section>
+
+    <div class="cols cols-main-first">
+      <article class="panel bk-panel bk-manage-panel" data-booking-manage data-api="{BOOKING_API}">
+        <p class="bk-loading">Looking up your call&hellip;</p>
+      </article>
+      <aside class="side">
+        <div class="panel">
+          <h3>Something else?</h3>
+          <p>If you need to talk before then, just reply to the confirmation email &mdash; a human reads it.</p>
+          <p style="margin-top:16px"><a class="btn btn-ghost btn-sm" href="consultation.html">Back to consultations</a></p>
+        </div>
+      </aside>
+    </div>'''
+    write("booking.html",
+          document("", extra, title, desc, None, "Talk", body).replace(
+              "</body>", '<script src="booking.js"></script>\n</body>'))
+
+
 print("Building v2 pages...")
 build_home()
 build_services_hub()
 build_service_pages()
 build_consultation()
+build_booking_manage()
 build_blog()
 build_article()
 build_portal_login()

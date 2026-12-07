@@ -128,8 +128,17 @@
       </div>
 
       <aside class="side">
+        <div class="panel bk-panel" data-booking data-api="https://wtkmhpdvdkvbdpyvvscy.supabase.co/functions/v1/booking">
+          <div class="bk-head">
+            <h2>Pick a time</h2>
+            <p>Free, about 20 minutes, on video. No card, no commitment.</p>
+          </div>
+          <div class="bk-body" data-bk-body>
+            <noscript><p class="bk-empty">Turn on JavaScript to see times, or use the form below.</p></noscript>
+          </div>
+        </div>
         <div class="panel">
-          <h2>Tell us the job</h2>
+          <h2>Rather just email?</h2>
           <form class="lead-form" data-consultation-form style="margin-top:16px">
             <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" required></div>
             <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
@@ -164,5 +173,6 @@
 
 <script src="v2.js"></script>
 <script src="script.js"></script>
+<script src="booking.js"></script>
 </body>
 </html>
