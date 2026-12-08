@@ -1,5 +1,5 @@
 /* ============================================================
-   Nerd On Retainer — v2
+   Nerd On Retainer â v2
    Rail + focal-card design language. No framework, no build.
    ============================================================ */
 :root{
@@ -11,7 +11,8 @@
   --line2:rgba(255,255,255,.13);
   --ink:#F6F4F1;
   --mute:#A49D94;
-  --mute2:#746D65;
+  --mute2:#90877D;   /* was #746D65 (3.6:1) — this carries real reading text, so it has to clear AA */
+  --faint:#746D65;   /* the old value, kept for non-text decoration only */
   --teal:#22D3EE;
   --teal2:#0891B2;
   --tealink:#06222B;
@@ -334,7 +335,7 @@ body.open .scrim{opacity:1;pointer-events:auto}
 .row .btn{width:auto;padding:0 22px}
 
 /* When the two columns collapse, the booking CTA must not end up under the
-   explainer — the primary action goes first on a phone. */
+   explainer â the primary action goes first on a phone. */
 @media (max-width:1100px){.cols>.side{order:-1}}
 
 /* plain-language cost disclosure, shown next to the price */
